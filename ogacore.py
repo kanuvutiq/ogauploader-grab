@@ -82,6 +82,10 @@ import warcutil
 BASE = "https://ogauploader.com"
 DOWNLOAD_HOST = "https://ogaup.net"
 UA = "Mozilla/5.0 (X11; Linux i686; rv:124.0) Gecko/20100101 Firefox/124.0"
+# ogaup.net is this same service's own CDN host (confirmed in DOWNLOAD_HOST
+# below), not a genuinely external site -- excluded from outlinks too.
+_INTERNAL_DOMAINS = ("ogauploader.com", "ogaup.net")
+_OUTLINK_RE = re.compile(r'https?://[^\s<>"\')\]]+')
 
 UPLOADER_NOT_FOUND_RE = re.compile(r"アップローダーが見つかりません")
 FILE_ROW_RE = re.compile(
@@ -197,6 +201,51 @@ def parse_file_rows(html_text):
     return rows
 
 
+def extract_outlinks(texts):
+    """Same convention as this warrior family's tstorage.info/bowlroll.net/
+    deviantart.com siblings: external links found in whatever free text a
+    page exposes -- candidates for ArchiveTeam's URLs project (tracker
+    `urls`; NOT the unrelated URLTeam project). Collected only; getting
+    them INTO that project automatically needs a project-specific backfeed
+    key this project doesn't have -- see warcutil.submit_backfeed's
+    docstring and pipeline.py's OGA_URLS_BACKFEED_KEY."""
+    seen, out = set(), []
+    for text in texts:
+        if not text:
+            continue
+        for url in _OUTLINK_RE.findall(text):
+            url = url.rstrip(").,;:!?’'\"")
+            # A real, confirmed live crash found on this warrior family's
+            # newsmth-grab sibling: some real free text produces a
+            # URL-shaped substring urlsplit() raises ValueError on
+            # ("Invalid IPv6 URL") rather than just finding no hostname.
+            # Never let failing to extract one outlink abort the whole
+            # archive.
+            try:
+                host = (urllib.parse.urlsplit(url).hostname or "").lower()
+            except ValueError:
+                continue
+            if not host or any(host == d or host.endswith("." + d)
+                              for d in _INTERNAL_DOMAINS):
+                continue
+            if url not in seen:
+                seen.add(url)
+                out.append(url)
+    return out
+
+
+def write_outlinks_sidecar(page_url, outlinks, out_dir, name_prefix, warc):
+    if not outlinks:
+        return
+    path = os.path.join(out_dir, name_prefix + ".outlinks.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(outlinks) + "\n")
+    if warc:
+        body = ("\n".join(outlinks) + "\n").encode("utf-8")
+        warc.write_record("resource", page_url + "#outlinks.txt", body,
+                          "text/plain")
+
+
 def archive_uploader(name, out_dir, warc=None, delay=0.0, log=print,
                      per_page=100):
     """Archive one uploader: its listing (name/title, every file's
@@ -204,7 +253,7 @@ def archive_uploader(name, out_dir, warc=None, delay=0.0, log=print,
     archive_file). A password-gated download is recorded as such, never
     guessed."""
     rec = {"id": name, "status": None, "page_url": None, "title": None,
-          "files": [], "total_declared": None}
+          "files": [], "total_declared": None, "outlinks": []}
     page_url = "%s/u/%s?per=%d" % (BASE, name, per_page)
     rec["page_url"] = page_url
     status, body, hdrs = http_get(page_url)
@@ -236,6 +285,12 @@ def archive_uploader(name, out_dir, warc=None, delay=0.0, log=print,
         rec["files"].append(file_rec)
         if delay:
             time.sleep(delay)
+
+    texts = [rec["title"]] + [f.get("comment") for f in rec["files"]]
+    rec["outlinks"] = extract_outlinks(texts)
+    if out_dir:
+        write_outlinks_sidecar(page_url, rec["outlinks"], out_dir,
+                              "uploader_%s" % name, warc)
 
     rec["status"] = "archived"
     return rec

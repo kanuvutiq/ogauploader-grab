@@ -205,6 +205,43 @@ def test_archive_item_mixed_open_and_gated_files():
           "flagging the gated file in the manifest")
 
 
+def test_archive_item_submits_backfeed_when_key_configured():
+    """Off by default (URLS_BACKFEED_KEY unset, as shipped): no call at
+    all. When an operator configures a real key, outlinks collected
+    across the whole batch are deduped and submitted in one call."""
+    tmp = tempfile.mkdtemp()
+    real = ogacore.archive_uploader
+    real_submit = P.submit_backfeed
+    calls = []
+
+    ogacore.archive_uploader = lambda name, d, warc=None, delay=0.0, log=print: {
+        "id": name, "status": "archived", "title": "Test Uploader",
+        "total_declared": 0, "files": [],
+        "outlinks": ["https://a.example/1", "https://shared.example/x"]}
+    P.submit_backfeed = lambda items, key, log=print: calls.append((list(items), key))
+    try:
+        item = _fake_item(tmp)
+        P.URLS_BACKFEED_KEY = None
+        P.ArchiveItem().process(item)
+        assert calls == []   # unset by default -> never called
+
+        item2 = _fake_item(tmp)
+        P.URLS_BACKFEED_KEY = "urls-testkey123"
+        P.ArchiveItem().process(item2)
+        assert len(calls) == 1
+        items, key = calls[0]
+        assert key == "urls-testkey123"
+        assert sorted(items) == sorted(
+            ["https://a.example/1", "https://shared.example/x"])
+    finally:
+        ogacore.archive_uploader = real
+        P.submit_backfeed = real_submit
+        P.URLS_BACKFEED_KEY = None
+        shutil.rmtree(tmp)
+    print("test_pipeline: ArchiveItem submits deduped batch outlinks to "
+          "the backfeed only when an operator has configured a real key")
+
+
 def test_archive_item_not_found_is_bad():
     tmp = tempfile.mkdtemp()
     real = ogacore.archive_uploader
@@ -286,6 +323,7 @@ def main():
     test_resolve()
     test_prepare_dirs()
     test_archive_item_mixed_open_and_gated_files()
+    test_archive_item_submits_backfeed_when_key_configured()
     test_archive_item_not_found_is_bad()
     test_setbadurls()
     test_movefiles()

@@ -189,7 +189,8 @@ def _result_summary(d):
            "files_downloaded": file_statuses.get("archived", 0),
            "files_password_gated":
                file_statuses.get("archived_metadata_only_password_required", 0),
-           "total_bytes": sum(f.get("bytes") or 0 for f in rec.get("files") or [])}
+           "total_bytes": sum(f.get("bytes") or 0 for f in rec.get("files") or []),
+           "outlinks": rec.get("outlinks") or []}
 
 
 class ArchiveItem(SimpleTask):
@@ -261,6 +262,18 @@ class ArchiveItem(SimpleTask):
                 fh.write("%s\n" % name)
         item["bad_items"] = [b[0] for b in bad]
         item["bad_item_reasons"] = dict(bad)
+
+        if URLS_BACKFEED_KEY:
+            all_outlinks = []
+            seen_outlinks = set()
+            for d in done:
+                for url in (d["record"].get("outlinks") or []):
+                    if url not in seen_outlinks:
+                        seen_outlinks.add(url)
+                        all_outlinks.append(url)
+            if all_outlinks:
+                submit_backfeed(all_outlinks, URLS_BACKFEED_KEY,
+                               log=item.log_output)
 
         with open("%(item_dir)s/%(warc_file_base)s_data.txt" % item, "w",
                   encoding="utf-8") as fh:
