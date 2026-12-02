@@ -62,8 +62,8 @@ this tool does not do itself (no API key for that).
 ## 4. Test status
 
 ```
-$ python3 tests/test_core.py      # 7 test functions, all pass
-$ python3 tests/test_pipeline.py  # 7 test functions, all pass
+$ python3 tests/test_core.py      # 10 test functions, all pass
+$ python3 tests/test_pipeline.py  # 8 test functions, all pass
 ```
 
 (`ogauploader-items` has its own `tests/test_items.py`, 5 test functions,
@@ -94,6 +94,23 @@ a tracker `done` confirmation. The WARC passes `warcio check`. (This
 round also caught and fixed a real, separate bug: the WARC's own
 `software` field had been copied from a template and still said
 `tstorage-grab`.)
+
+**Outlink extraction/backfeed added after this round of validation**,
+matching every one of this warrior family's older siblings: an
+uploader's title and every file's comment are now scanned for external
+links (`ogacore.extract_outlinks()`), written to a WARC `resource`
+record/sidecar file, and optionally fed live into ArchiveTeam's URLs
+project via `warcutil.submit_backfeed()` when an operator sets
+`OGA_URLS_BACKFEED_KEY` (off by default, same convention as README.md
+documents; this pipeline already defined the key constant but never
+used it before this addition). `ogaup.net`, this service's own CDN host,
+is excluded from outlinks alongside `ogauploader.com` itself. This
+project's own implementation already includes a fix for a real bug a
+sibling project (`newsmth-grab`) surfaced while adding the identical
+feature: `urlsplit()` can raise `ValueError` ("Invalid IPv6 URL") on some
+real URL-shaped text instead of just finding no hostname, which would
+otherwise crash the whole archive call -- guarded against here from the
+start, with a regression test.
 
 ## 5. Still open
 
