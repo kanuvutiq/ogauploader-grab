@@ -81,23 +81,25 @@ immediately after the first, confirmed the WARC carries proper
 response/request record pairs for every real HTTP transaction and none
 at all for the gated file's (never-attempted) download.
 
-**Not yet done, stated plainly**: the actual ArchiveTeam Warrior appliance
-(`run-warrior3`) has not been run end-to-end against this project (unlike
-this family's bowlroll.net/tstorage.info/gaia-grab/tieba-grab siblings,
-where that was done). The pipeline.py stage machinery (ResolveItem,
-PrepareDirectories, ArchiveItem, SetBadUrls, MoveFiles, the canonical
-task-list shape) is covered by `test_pipeline.py`'s offline harness, and
-the core archiving logic is live-verified as above, but the full
-warrior-appliance integration path specifically has not been exercised
-this round.
+**The actual, unmodified ArchiveTeam Warrior appliance (`run-warrior3`)
+was run against this project, live, end to end** -- the same standard
+this warrior family's bowlroll.net/tstorage.info/gaia-grab/tieba-grab
+siblings' SUBMISSION.md documents, reusing the exact same mock-tracker/
+real-rsync-daemon harness. Only those AT-infrastructure endpoints were
+mocked; the live ogauploader.com site was left completely untouched.
+Result: registered, archived a real uploader (`mattarityper`, all 8 real
+files listed and downloaded, every SHA-256 verified), uploaded a valid
+WARC via the real rsync daemon under the correct naming convention, got
+a tracker `done` confirmation. The WARC passes `warcio check`. (This
+round also caught and fixed a real, separate bug: the WARC's own
+`software` field had been copied from a template and still said
+`tstorage-grab`.)
 
 ## 5. Still open
 
 * **No real tracker, channel, or project id.** `ogauploader-items`'
   output is a seed file an ArchiveTeam admin would need to load into a
   real tracker queue.
-* **`run-warrior3` end-to-end validation** (see §4) has not been done yet
-  for this specific project.
 * **Discovery is a lower bound, not a census** (see §3) -- expected to
   improve as the site grows and gets crawled more, and as an operator
   supplies `--extra-names`.

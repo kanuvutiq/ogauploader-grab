@@ -56,7 +56,7 @@ try:
     _WARCIO_VERSION = importlib.metadata.version("warcio")
 except Exception:
     _WARCIO_VERSION = "?"
-SOFTWARE = "tstorage-grab/0.1 (warcio/%s)" % _WARCIO_VERSION
+SOFTWARE = "ogauploader-grab/0.1 (warcio/%s)" % _WARCIO_VERSION
 DICTIONARY_API = "https://legacy-api.arpa.li/dictionary"
 
 
