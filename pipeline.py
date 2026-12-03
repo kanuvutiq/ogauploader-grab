@@ -74,7 +74,7 @@ VERSION = "20261202.01"
 USER_AGENT = ogacore.UA
 OPERATOR = "Archive Team"
 TRACKER_ID = "ogauploader"
-TRACKER_HOST = "legacy-api.arpa.li"
+TRACKER_HOST = "v1.api.tracker.archiveteam.org"
 MULTI_ITEM_SIZE = 10   # one uploader can itself carry many files; a smaller
                       # batch than a plain-single-page project keeps one
                       # WARC's run time sane
