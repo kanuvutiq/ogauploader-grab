@@ -74,7 +74,7 @@ VERSION = "20261202.01"
 USER_AGENT = ogacore.UA
 OPERATOR = "Archive Team"
 TRACKER_ID = "ogauploader"
-TRACKER_HOST = "v1.api.tracker.archiveteam.org"
+TRACKER_HOST = "legacy-api.arpa.li"
 MULTI_ITEM_SIZE = 10   # one uploader can itself carry many files; a smaller
                       # batch than a plain-single-page project keeps one
                       # WARC's run time sane
@@ -209,10 +209,11 @@ class ArchiveItem(SimpleTask):
                           extra_fields={
                               "operator": OPERATOR,
                               "http-header-user-agent": USER_AGENT,
-                              "ogauploader-dld-script-version": VERSION,
-                              "ogauploader-item":
+                              "x-wget-at-project-version": VERSION,
+                              "x-wget-at-project-name": TRACKER_ID,
+                              "x-wget-at-project-item-name":
                                   item["item_name"].replace("\0", " ")[:200],
-                              "ogauploader-item-count": str(item["item_count"]),
+                              "x-wget-at-project-item-count": str(item["item_count"]),
                               "archiver": SOFTWARE,
                           })
         started = time.time()
